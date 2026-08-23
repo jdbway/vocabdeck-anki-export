@@ -7,7 +7,7 @@ one-shot migration script, not ongoing sync.
 
 Looking for the VocabDeck → Crossbill (direct API) push instead? That's a
 separate script, now living at
-[`jdbway/ereader-customizations`'s `scripts/vocabdeck-crossbill-push/`](https://github.com/jdbway/ereader-customizations/tree/main/scripts/vocabdeck-crossbill-push)
+[jdbway/vocabdeck-crossbill-export](https://github.com/jdbway/vocabdeck-crossbill-export)
 — split out from here since it's a different destination and a different
 concern from the Anki export below.
 
