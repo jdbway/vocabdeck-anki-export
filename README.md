@@ -1,12 +1,15 @@
 # vocabdeck-anki-export
 
-Two small scripts that get VocabDeck's vocabulary cards (pulled off a real
+A small script that gets VocabDeck's vocabulary cards (pulled off a real
 KOReader device's `koreader/vocabdeck/<Language>.sqlite3` databases) out to
-somewhere else — Anki, and directly into
-[Crossbill](https://github.com/Crossbill-App/crossbill-web).
+Anki. VocabDeck itself has no export path in this direction — this is a
+one-shot migration script, not ongoing sync.
 
-VocabDeck itself has no export path in this direction (see below) — both of
-these are one-shot migration scripts, not ongoing sync.
+Looking for the VocabDeck → Crossbill (direct API) push instead? That's a
+separate script, now living at
+[`jdbway/ereader-customizations`'s `scripts/vocabdeck-crossbill-push/`](https://github.com/jdbway/ereader-customizations/tree/main/scripts/vocabdeck-crossbill-push)
+— split out from here since it's a different destination and a different
+concern from the Anki export below.
 
 ## `export.py` — VocabDeck → Anki (`.apkg`)
 
@@ -27,55 +30,6 @@ Reads from `data/vocabdeck/*.sqlite3` (gitignored — pull your own off the
 device first, e.g. `scp`/`ssh ... tar` the `koreader/vocabdeck/` directory
 down). Writes `vocabdeck.apkg` (also gitignored — it's your personal vocab
 data, not something to commit).
-
-## `push_to_crossbill.py` — VocabDeck → Crossbill (direct API)
-
-**Why this exists instead of using Crossbill's own `anki-addon`:** that
-addon only goes *Crossbill → Anki* ("Import flash card questions from
-Crossbill to Anki," straight from its README) — there's no path in it for
-getting Anki (or VocabDeck) data *into* Crossbill. This script skips Anki
-as an intermediate entirely and talks to Crossbill's REST API directly:
-
-1. `POST /api/v1/auth/login` (OAuth2 password grant)
-2. `GET /api/v1/books/` — resolve each VocabDeck card's book title to a
-   Crossbill `book_id`
-3. `POST /api/v1/notes` — one note per word, `kind: "term"` (a real enum
-   value in Crossbill's schema, exactly the right fit for vocabulary
-   entries), body = the full enrichment as markdown
-4. `POST /api/v1/notes/{note_id}/flashcards` — a linked flashcard
-   (question/answer), so the word shows up in Crossbill's own review UI too
-
-Idempotent-ish: checks existing note titles per book first (via
-`GET /api/v1/books/{book_id}/notes`) and skips anything already there, so
-reruns after adding new VocabDeck words don't duplicate old ones.
-
-```
-export CROSSBILL_URL=https://your-crossbill-instance.example.com
-export CROSSBILL_USERNAME=your-username
-export CROSSBILL_PASSWORD=your-password
-./venv/bin/pip install requests
-./venv/bin/python3 push_to_crossbill.py
-```
-
-### A real limitation worth knowing before relying on this
-
-Crossbill's flashcard `answer` field only gets the plain `meaning` — the
-richer enrichment (synonyms, memory hook, example sentence) lives on the
-linked *Note*, not the flashcard itself. That's partly deliberate (a review
-card cramming in everything defeats active recall) and partly just this
-script's own choice — `note_body()` puts everything in the note, `answer`
-stays lean. Adjust `answer` in `push_to_crossbill.py` if you want more of
-the enrichment folded into the reviewable card.
-
-Separately: Crossbill's own schema currently drops any *note* attached to a
-*highlight* synced through the normal `crossbill.koplugin` path (a schema
-redesign in
-[crossbill-web#409](https://github.com/Crossbill-App/crossbill-web/pull/409)
-removed the per-highlight note column) — tracked upstream in
-[crossbill-web#592](https://github.com/Crossbill-App/crossbill-web/issues/592).
-Doesn't affect this script (VocabDeck words go in as their own Notes, not
-as highlight-attached notes), just worth knowing if you're also relying on
-`crossbill.koplugin`'s highlight sync for annotations.
 
 ## Where this fits in a bigger picture
 
